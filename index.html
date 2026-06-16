@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ビジュアル・カウントダウンタイマー</title>
+  <!-- Tailwind CSS for modern and clean UI styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for clean, modern icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Google Fonts */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b, #0f172a);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-timer {
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* Neuromorphic active states and glassmorphism styling */
+    .glass-card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    /* Soft transition effects */
+    .screen-transition {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Glowing color selector circle */
+    .color-ring-active {
+      transform: scale(1.15);
+      box-shadow: 0 0 15px currentColor;
+    }
+  </style>
+</head>
+<body class="text-slate-100 flex items-center justify-center p-4 sm:p-6 md:p-8">
+
+  <!-- Main Container (Width expanded to max-w-xl for better visibility without scrolling) -->
+  <div class="w-full max-w-xl mx-auto relative z-10">
+    
+    <!-- ==================== SETUP SCREEN (設定画面) ==================== -->
+    <div id="setup-screen" class="glass-card rounded-3xl p-6 sm:p-8 screen-transition opacity-100 scale-100 block">
+      
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 mb-3 text-indigo-400">
+          <i class="fa-solid fa-hourglass-half text-2xl animate-pulse"></i>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-200 via-slate-100 to-indigo-200">
+          ビジュアルタイマー設定
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">時間を設定してビジュアルタイマーを開始します</p>
+      </div>
+
+      <!-- Quick Presets (Refactored to Grid, No Scroll, 8 options) -->
+      <div class="mb-8">
+        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">クイック設定 (タップで即時入力)</label>
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="setPreset(1)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">1分</button>
+          <button onclick="setPreset(3)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">3分</button>
+          <button onclick="setPreset(5)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">5分</button>
+          <button onclick="setPreset(10)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">10分</button>
+          
+          <button onclick="setPreset(15)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">15分</button>
+          <button onclick="setPreset(30)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">30分</button>
+          <button onclick="setPreset(45)" class="px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-600 transition text-sm font-medium">45分</button>
+          <button onclick="setPreset(60)" class="px-3 py-2.5 rounded-xl bg-indigo-900/40 hover:bg-indigo-800/40 border border-indigo-700/50 hover:border-indigo-600 transition text-sm font-medium text-indigo-200">60分</button>
+        </div>
+      </div>
+
+      <!-- Time Input Area (Direct Inputs) -->
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <div>
+          <label for="input-minutes" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">分 (0〜60)</label>
+          <div class="relative">
+            <input type="number" id="input-minutes" min="0" max="60" value="5" oninput="validateAndUpdateInputs('minutes')"
+              class="w-full bg-slate-900/80 border border-slate-700/80 rounded-2xl py-3 px-4 text-center text-xl font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 flex flex-col">
+              <button onclick="adjustTime('minutes', 1)" class="text-slate-400 hover:text-slate-200 p-0.5"><i class="fa-solid fa-chevron-up text-xs"></i></button>
+              <button onclick="adjustTime('minutes', -1)" class="text-slate-400 hover:text-slate-200 p-0.5"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="input-seconds" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">秒 (0〜59)</label>
+          <div class="relative">
+            <input type="number" id="input-seconds" min="0" max="59" value="0" oninput="validateAndUpdateInputs('seconds')"
+              class="w-full bg-slate-900/80 border border-slate-700/80 rounded-2xl py-3 px-4 text-center text-xl font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 flex flex-col">
+              <button onclick="adjustTime('seconds', 1)" class="text-slate-400 hover:text-slate-200 p-0.5"><i class="fa-solid fa-chevron-up text-xs"></i></button>
+              <button onclick="adjustTime('seconds', -1)" class="text-slate-400 hover:text-slate-200 p-0.5"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Selection (Updated to 7 colors, Black removed for readability) -->
+      <div class="mb-8">
+        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 text-center">タイマーの表示色を選択</label>
+        <div class="flex flex-wrap justify-center gap-3 max-w-md mx-auto">
+          <!-- Green (緑) -->
+          <button onclick="selectColor('emerald', '#10b981', '#059669')" id="btn-color-emerald" class="w-10 h-10 rounded-full bg-emerald-500 border border-white/20 transition color-ring-active text-emerald-500" title="緑"></button>
+          <!-- Purple (紫) -->
+          <button onclick="selectColor('purple', '#a855f7', '#7c3aed')" id="btn-color-purple" class="w-10 h-10 rounded-full bg-purple-500 border border-white/20 transition text-purple-500" title="紫"></button>
+          <!-- Red (赤) -->
+          <button onclick="selectColor('red', '#ef4444', '#dc2626')" id="btn-color-red" class="w-10 h-10 rounded-full bg-red-500 border border-white/20 transition text-red-500" title="赤"></button>
+          <!-- Pink (ピンク) -->
+          <button onclick="selectColor('pink', '#ec4899', '#db2777')" id="btn-color-pink" class="w-10 h-10 rounded-full bg-pink-500 border border-white/20 transition text-pink-500" title="ピンク"></button>
+          <!-- Blue (青) -->
+          <button onclick="selectColor('blue', '#3b82f6', '#2563eb')" id="btn-color-blue" class="w-10 h-10 rounded-full bg-blue-500 border border-white/20 transition text-blue-500" title="青"></button>
+          <!-- Light Blue (水色) -->
+          <button onclick="selectColor('cyan', '#06b6d4', '#0891b2')" id="btn-color-cyan" class="w-10 h-10 rounded-full bg-cyan-400 border border-white/20 transition text-cyan-400" title="水色"></button>
+          <!-- Orange (オレンジ) -->
+          <button onclick="selectColor('orange', '#f97316', '#ea580c')" id="btn-color-orange" class="w-10 h-10 rounded-full bg-orange-500 border border-white/20 transition text-orange-500" title="オレンジ"></button>
+        </div>
+      </div>
+
+      <!-- Custom Alert Banner if values are invalid -->
+      <div id="validation-alert" class="hidden mb-6 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs rounded-xl text-center">
+        <i class="fa-solid fa-circle-exclamation mr-1.5"></i>時間は1秒から60分0秒の間で設定してください。
+      </div>
+
+      <!-- Start Button -->
+      <button onclick="startTimer()" class="w-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-500/25 transform active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-lg">
+        <i class="fa-solid fa-play"></i>
+        タイマーを開始する
+      </button>
+
+    </div>
+
+    <!-- ==================== TIMER SCREEN (タイマー画面) ==================== -->
+    <div id="timer-screen" class="glass-card rounded-3xl p-6 sm:p-8 screen-transition opacity-0 scale-95 hidden">
+      
+      <!-- Top Action Bar -->
+      <div class="flex justify-between items-center mb-6">
+        <button onclick="confirmBackToSetup()" class="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition text-sm font-medium flex items-center gap-1.5 text-slate-300">
+          <i class="fa-solid fa-arrow-left"></i>
+          設定に戻る
+        </button>
+        <div class="w-4"></div> <!-- Spacer since Percentage Label was removed -->
+      </div>
+
+      <!-- Visual Circle Timer (SVG Based) -->
+      <div class="relative w-72 h-72 sm:w-80 sm:h-80 mx-auto mb-8 flex items-center justify-center">
+        
+        <!-- Timer SVG Circular Track -->
+        <svg id="timer-svg" class="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="progress-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" id="gradient-start" stop-color="#10b981" />
+              <stop offset="100%" id="gradient-end" stop-color="#059669" />
+            </linearGradient>
+            <!-- Glow shadow filter -->
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+          
+          <!-- Outer Ring border -->
+          <circle cx="100" cy="100" r="95" fill="transparent" stroke="rgba(255, 255, 255, 0.03)" stroke-width="0.5" />
+          
+          <!-- Base background track (gray ring) -->
+          <circle cx="100" cy="100" r="86" fill="rgba(15, 23, 42, 0.4)" stroke="rgba(255, 255, 255, 0.05)" stroke-width="12" />
+          
+          <!-- Dynamic indicator color arc (The depleting color band) -->
+          <circle id="progress-circle" cx="100" cy="100" r="86" fill="transparent" 
+            stroke="url(#progress-gradient)" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="540.35" stroke-dashoffset="0" class="transition-all duration-300 ease-linear" />
+            
+          <!-- Minute Scale Markers (1-minute intervals) -->
+          <g id="scale-markers" class="text-slate-500 opacity-60"></g>
+        </svg>
+
+        <!-- Inner Content (Time text & Configured label only. Percentage removed) -->
+        <div class="absolute flex flex-col items-center justify-center text-center">
+          <span id="countdown-display" class="text-5xl sm:text-6xl font-extrabold font-mono-timer tracking-wider text-slate-100">05:00</span>
+          <span id="original-duration-label" class="text-[11px] text-slate-400 mt-2 uppercase tracking-widest">設定: 5分00秒</span>
+        </div>
+      </div>
+
+      <!-- Controls Area (Play/Pause, Reset) -->
+      <div class="grid grid-cols-2 gap-4">
+        <!-- Play / Pause -->
+        <button id="btn-toggle" onclick="toggleTimer()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg transition duration-200 flex items-center justify-center gap-2 text-lg">
+          <i id="toggle-icon" class="fa-solid fa-pause"></i>
+          <span id="toggle-text">一時停止</span>
+        </button>
+        <!-- Restart with exact same config -->
+        <button onclick="resetTimer()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 font-bold py-4 rounded-2xl transition duration-200 flex items-center justify-center gap-2 text-lg">
+          <i class="fa-solid fa-rotate-left"></i>
+          最初から
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Notification Banner when Timer Completes -->
+  <div id="finish-alert" class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-slate-950 font-bold px-6 py-4 rounded-2xl shadow-xl shadow-emerald-500/20 flex items-center gap-3 z-50 pointer-events-none opacity-0 scale-90 transition-all duration-300">
+    <div class="w-8 h-8 rounded-full bg-slate-950 text-emerald-400 flex items-center justify-center text-sm">
+      <i class="fa-solid fa-bell animate-swing"></i>
+    </div>
+    <div>
+      <p class="text-sm tracking-wide">タイマーが終了しました！</p>
+    </div>
+  </div>
+
+  <!-- Audio Context Warning Modal (Optional fall back if user wants to play sound) -->
+  <audio id="alarm-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-500.wav" preload="auto"></audio>
+
+  <!-- Confirm Dialog Overlay -->
+  <div id="confirm-overlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-200">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-lg font-bold mb-2">設定画面に戻りますか？</h3>
+      <p class="text-slate-400 text-sm mb-6">現在のタイマーの進行状況は破棄されます。</p>
+      <div class="flex gap-3">
+        <button onclick="closeConfirmModal(false)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-3 rounded-xl transition">キャンセル</button>
+        <button onclick="closeConfirmModal(true)" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-semibold py-3 rounded-xl transition">戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script for Handling App Logic -->
+  <script>
+    // App State Variables
+    let totalSeconds = 300; // Default 5 minutes
+    let remainingSeconds = 300;
+    let originalTotalSeconds = 300;
+    let timerInterval = null;
+    let isPaused = false;
+    
+    // Theme colors configurations
+    let selectedColorId = 'emerald';
+    let themeColorStart = '#10b981';
+    let themeColorEnd = '#059669';
+
+    // SVG elements setup for radial progress
+    const circleRadius = 86;
+    const circumference = 2 * Math.PI * circleRadius; // Approx 540.35
+
+    // On Load Initializer
+    window.onload = function() {
+      // Set initial values
+      setupDialMarkers();
+      
+      // Ensure SVG progress is initiated
+      const progressCircle = document.getElementById('progress-circle');
+      if (progressCircle) {
+        progressCircle.style.strokeDasharray = circumference;
+        progressCircle.style.strokeDashoffset = 0;
+      }
+    }
+
+    // --- SCREEN NAVIGATION ---
+    
+    function showScreen(screenId) {
+      const setupScreen = document.getElementById('setup-screen');
+      const timerScreen = document.getElementById('timer-screen');
+      
+      if (screenId === 'timer') {
+        setupScreen.classList.remove('opacity-100', 'scale-100');
+        setupScreen.classList.add('opacity-0', 'scale-95');
+        
+        setTimeout(() => {
+          setupScreen.classList.add('hidden');
+          timerScreen.classList.remove('hidden');
+          setTimeout(() => {
+            timerScreen.classList.remove('opacity-0', 'scale-95');
+            timerScreen.classList.add('opacity-100', 'scale-100');
+          }, 50);
+        }, 400);
+      } else {
+        timerScreen.classList.remove('opacity-100', 'scale-100');
+        timerScreen.classList.add('opacity-0', 'scale-95');
+        
+        setTimeout(() => {
+          timerScreen.classList.add('hidden');
+          setupScreen.classList.remove('hidden');
+          setTimeout(() => {
+            setupScreen.classList.remove('opacity-0', 'scale-95');
+            setupScreen.classList.add('opacity-100', 'scale-100');
+          }, 50);
+        }, 400);
+      }
+    }
+
+    // Ask confirmation before quitting active timer
+    function confirmBackToSetup() {
+      if (timerInterval && remainingSeconds > 0) {
+        // Show custom modal
+        const overlay = document.getElementById('confirm-overlay');
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+        overlay.classList.add('opacity-100');
+      } else {
+        navigateBack();
+      }
+    }
+
+    function closeConfirmModal(shouldProceed) {
+      const overlay = document.getElementById('confirm-overlay');
+      overlay.classList.add('opacity-0', 'pointer-events-none');
+      overlay.classList.remove('opacity-100');
+      
+      if (shouldProceed) {
+        navigateBack();
+      }
+    }
+
+    // Navigate back to setup
+    function navigateBack() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      showScreen('setup');
+    }
+
+    // --- TIME INPUT LOGIC (SETUP SCREEN) ---
+
+    // Setting time through preset buttons
+    function setPreset(minutes) {
+      const minutesInput = document.getElementById('input-minutes');
+      const secondsInput = document.getElementById('input-seconds');
+
+      minutesInput.value = minutes;
+      secondsInput.value = 0;
+      
+      calculateTotal(minutes, 0);
+    }
+
+    // Handlers for arrow click micro adjustments
+    function adjustTime(type, offset) {
+      const input = document.getElementById(`input-${type}`);
+      let newVal = parseInt(input.value || 0) + offset;
+      
+      if (type === 'minutes') {
+        if (newVal < 0) newVal = 60;
+        if (newVal > 60) newVal = 0;
+      } else if (type === 'seconds') {
+        if (newVal < 0) newVal = 59;
+        if (newVal > 59) newVal = 0;
+      }
+      
+      input.value = newVal;
+      validateAndUpdateInputs(type);
+    }
+
+    // Handles typing adjustments directly to input fields
+    function validateAndUpdateInputs(changedField) {
+      const minutesInput = document.getElementById('input-minutes');
+      const secondsInput = document.getElementById('input-seconds');
+      
+      let minutes = parseInt(minutesInput.value);
+      let seconds = parseInt(secondsInput.value);
+
+      // Handle blank inputs smoothly
+      if (isNaN(minutes)) minutes = 0;
+      if (isNaN(seconds)) minutes = 0;
+
+      // Ensure boundary rules
+      if (minutes > 60) {
+        minutes = 60;
+        minutesInput.value = 60;
+      }
+      if (minutes < 0) {
+        minutes = 0;
+        minutesInput.value = 0;
+      }
+      
+      // If minutes is 60, seconds must be 0
+      if (minutes === 60) {
+        seconds = 0;
+        secondsInput.value = 0;
+      } else {
+        if (seconds > 59) {
+          seconds = 59;
+          secondsInput.value = 59;
+        }
+        if (seconds < 0) {
+          seconds = 0;
+          secondsInput.value = 0;
+        }
+      }
+
+      calculateTotal(minutes, seconds);
+    }
+
+    // Calculate total duration
+    function calculateTotal(minutes, seconds) {
+      totalSeconds = (minutes * 60) + seconds;
+      
+      // Enforce lower bound (minimum 1 second)
+      if (totalSeconds < 1) {
+        totalSeconds = 1;
+      }
+      
+      validateBoundaries();
+    }
+
+    // Validate that inputs stay inside the 1s -> 60m threshold
+    function validateBoundaries() {
+      const alertBanner = document.getElementById('validation-alert');
+      if (totalSeconds < 1 || totalSeconds > 3600) {
+        alertBanner.classList.remove('hidden');
+        return false;
+      } else {
+        alertBanner.classList.add('hidden');
+        return true;
+      }
+    }
+
+    // Color selectors
+    function selectColor(colorId, startHex, endHex) {
+      // Remove previous ring animations
+      const oldBtn = document.getElementById(`btn-color-${selectedColorId}`);
+      if (oldBtn) oldBtn.classList.remove('color-ring-active');
+      
+      // Set new active state
+      selectedColorId = colorId;
+      themeColorStart = startHex;
+      themeColorEnd = endHex;
+      
+      const newBtn = document.getElementById(`btn-color-${colorId}`);
+      if (newBtn) newBtn.classList.add('color-ring-active');
+
+      // Update linearGradient values in real-time inside the SVG
+      document.getElementById('gradient-start').setAttribute('stop-color', startHex);
+      document.getElementById('gradient-end').setAttribute('stop-color', endHex);
+    }
+
+    // --- CLOCK FACE SCALING & DIAL GENERATION ---
+
+    // Build standard radial clock dial markers (Minute indicators)
+    function setupDialMarkers() {
+      const scaleMarkersGroup = document.getElementById('scale-markers');
+      scaleMarkersGroup.innerHTML = ''; // Clear previous
+
+      // Generates 60 marker lines to represent minutes or fractions
+      // For standard readability, let's place larger tick marks at 5-minute intervals, and small ones at 1-minute intervals.
+      for (let i = 0; i < 60; i++) {
+        const angle = (i * 6) * Math.PI / 180; // 360 degrees / 60 intervals = 6 deg each
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        
+        // Inner radius and outer radius coordinates
+        let isMajorTick = (i % 5 === 0);
+        let innerR = isMajorTick ? 76 : 80;
+        let outerR = 84;
+        
+        let x1 = 100 + outerR * cos;
+        let y1 = 100 + outerR * sin;
+        let x2 = 100 + innerR * cos;
+        let y2 = 100 + innerR * sin;
+        
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+        line.setAttribute('stroke', isMajorTick ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 255, 255, 0.15)');
+        line.setAttribute('stroke-width', isMajorTick ? '1.5' : '0.8');
+        
+        scaleMarkersGroup.appendChild(line);
+      }
+    }
+
+
+    // --- ACTIVE TIMER CONTROLS ---
+
+    // Entrypoint: Click "Start Timer" from Setup Screen
+    function startTimer() {
+      if (!validateBoundaries()) return;
+      
+      // Lock total duration
+      originalTotalSeconds = totalSeconds;
+      remainingSeconds = totalSeconds;
+      isPaused = false;
+      
+      // Update Timer UI values before starting
+      document.getElementById('original-duration-label').textContent = `設定: ${Math.floor(originalTotalSeconds/60)}分 ${(originalTotalSeconds%60).toString().padStart(2, '0')}秒`;
+      
+      // Refresh colors to match selected theme
+      document.getElementById('gradient-start').setAttribute('stop-color', themeColorStart);
+      document.getElementById('gradient-end').setAttribute('stop-color', themeColorEnd);
+
+      // Refresh Button Text/Icons in timer panel
+      updateToggleControlUI();
+
+      // Shift to screen
+      showScreen('timer');
+      
+      // Reset layout visually
+      updateDisplay(remainingSeconds);
+      
+      // Begin standard interval count (starts immediately)
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    // Standard interval event callback (every 1 second)
+    function tick() {
+      if (isPaused) return;
+
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        updateDisplay(remainingSeconds);
+      }
+      
+      if (remainingSeconds <= 0) {
+        triggerCompletion();
+      }
+    }
+
+    // Update time countdown text & deplete color ring arc
+    function updateDisplay(secondsLeft) {
+      // Numerical rendering
+      const minutes = Math.floor(secondsLeft / 60);
+      const seconds = secondsLeft % 60;
+      document.getElementById('countdown-display').textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      
+      // Percent calculations for color ring depletion
+      const percentFraction = originalTotalSeconds > 0 ? (secondsLeft / originalTotalSeconds) : 0;
+
+      const progressCircle = document.getElementById('progress-circle');
+      if (progressCircle) {
+        // Dashoffset controls filled color. 0 offset means 100% full.
+        // Full circumference (540.35) offset means 0% color.
+        const offset = circumference * (1 - percentFraction);
+        progressCircle.style.strokeDashoffset = offset;
+      }
+    }
+
+    // Pause & Resume interaction toggle
+    function toggleTimer() {
+      isPaused = !isPaused;
+      updateToggleControlUI();
+    }
+
+    function updateToggleControlUI() {
+      const toggleIcon = document.getElementById('toggle-icon');
+      const toggleText = document.getElementById('toggle-text');
+      const toggleBtn = document.getElementById('btn-toggle');
+      
+      if (isPaused) {
+        toggleIcon.className = "fa-solid fa-play";
+        toggleText.textContent = "再開する";
+        toggleBtn.className = "bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-2xl shadow-lg transition duration-200 flex items-center justify-center gap-2 text-lg";
+      } else {
+        toggleIcon.className = "fa-solid fa-pause";
+        toggleText.textContent = "一時停止";
+        toggleBtn.className = "bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg transition duration-200 flex items-center justify-center gap-2 text-lg";
+      }
+    }
+
+    // Restart timer with original set duration
+    function resetTimer() {
+      clearInterval(timerInterval);
+      remainingSeconds = originalTotalSeconds;
+      isPaused = false;
+      updateToggleControlUI();
+      updateDisplay(remainingSeconds);
+      
+      // Re-trigger loop
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    // Executed upon reaching 0 seconds
+    function triggerCompletion() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      
+      // Beep trigger (Optional Sound Alert)
+      const alarmSound = document.getElementById('alarm-sound');
+      if (alarmSound) {
+        alarmSound.volume = 0.5;
+        alarmSound.play().catch(e => {
+          // Silent fallback in case of user gesture restriction on Audio Context
+          console.log("Audio play blocked by browser context restriction until user action");
+        });
+      }
+      
+      // Visual Alert Card Banner animation triggers
+      const alert = document.getElementById('finish-alert');
+      alert.classList.remove('opacity-0', 'scale-90');
+      alert.classList.add('opacity-100', 'scale-100');
+      
+      // Automatically fades alert out after 4.5 seconds
+      setTimeout(() => {
+        alert.classList.remove('opacity-100', 'scale-100');
+        alert.classList.add('opacity-0', 'scale-90');
+      }, 4500);
+    }
+
+  </script>
+</body>
+</html>
